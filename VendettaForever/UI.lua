@@ -711,21 +711,31 @@ local function createMinimapButton()
 		self.wasDragged = true
 		self.dragging = true
 		hideTooltip()
+
+		-- 保持按下瞬间图标与鼠标之间的角度差，避免一开始拖动就跳到鼠标方向。
+		local cursorAngle = cursorAngleFromMinimap()
+		local buttonAngle = self.angle or savedMinimapAngle()
+		self.dragOffset = cursorAngle and normalizeAngle(buttonAngle - cursorAngle) or 0
+
 		local function followCursor()
 			if not self.dragging then return end
 			local angle = cursorAngleFromMinimap()
-			if angle then UI:UpdateMinimapButtonPosition(angle) end
+			if angle then
+				UI:UpdateMinimapButtonPosition(angle + (self.dragOffset or 0))
+			end
 		end
 		self:SetScript("OnUpdate", followCursor)
-		followCursor()
 	end)
 
 	minimapButton:SetScript("OnDragStop", function(self)
 		self.dragging = false
 		self:SetScript("OnUpdate", nil)
 		local angle = cursorAngleFromMinimap()
-		if angle then UI:UpdateMinimapButtonPosition(angle) end
+		if angle then
+			UI:UpdateMinimapButtonPosition(angle + (self.dragOffset or 0))
+		end
 		if ns.db then ns.db.minimapAngle = self.angle or savedMinimapAngle() end
+		self.dragOffset = nil
 
 		-- 客户端在拖动后若没有触发 OnClick，也要及时清掉防误触标记。
 		local button = self
