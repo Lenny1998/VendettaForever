@@ -302,6 +302,41 @@ ok(M.outputContains("测试完成"), "test prompt result message")
 ok(ns.List:Count() == 0, "test prompt does not add entries")
 
 -- ===========================================================================
+-- Minimap button
+-- ===========================================================================
+
+local minimapButton = VendettaForeverMinimapButton
+ok(minimapButton ~= nil, "minimap button exists")
+ok(minimapButton and minimapButton:IsShown(), "minimap button is shown")
+ok(minimapButton and minimapButton.parent == Minimap, "minimap button is parented to Minimap")
+ok(minimapButton and minimapButton.icon and minimapButton.icon.texture == ns.SKULL_PATH,
+	"minimap button uses the skull icon")
+
+local mPoint, mRelTo, mRelPoint, mX, mY = minimapButton:GetPoint(1)
+ok(mPoint == "CENTER" and mRelTo == Minimap and mRelPoint == "CENTER",
+	"minimap button is anchored around the minimap center")
+ok(mX > 0 and mY > 0, "default minimap button is at the upper-right")
+local mDistance = math.sqrt(mX * mX + mY * mY)
+ok(math.abs(mDistance - 78) < 0.01, "minimap button sits just outside the minimap rim")
+
+minimapButton:Click()
+ok(VendettaForeverFrame:IsShown(), "left click on minimap button opens the list")
+minimapButton:Click()
+ok(not VendettaForeverFrame:IsShown(), "second left click closes the list")
+
+-- Right-drag around the minimap updates and saves the angle.
+M.CursorX, M.CursorY = 500, 580 -- directly above the minimap center
+minimapButton.scripts.OnDragStart(minimapButton, "RightButton")
+local onUpdate = minimapButton:GetScript("OnUpdate")
+if onUpdate then onUpdate(minimapButton) end
+minimapButton.scripts.OnDragStop(minimapButton, "RightButton")
+ok(math.abs(ns.db.minimapAngle - 90) < 0.01, "right-drag saves the new minimap angle")
+local _, _, _, nX, nY = minimapButton:GetPoint(1)
+ok(math.abs(nX) < 0.01 and math.abs(nY - 78) < 0.01, "minimap button moved above the minimap")
+ok(minimapButton:GetScript("OnUpdate") == nil, "drag update handler is removed on stop")
+M.CursorX, M.CursorY = 500, 500
+
+-- ===========================================================================
 -- Summary
 -- ===========================================================================
 

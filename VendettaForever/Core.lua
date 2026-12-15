@@ -10,7 +10,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON
-ns.VERSION = "1.0.0"
+ns.VERSION = "1.1.0"
 ns.PREFIX = "|cffff5555仇人名单|r "
 ns.SKULL_PATH = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 ns.SKULL = "|T" .. ns.SKULL_PATH .. ":0|t"
@@ -194,7 +194,7 @@ end
 -- 数据库
 -- ===========================================================================
 
-local DB_VERSION = 1
+local DB_VERSION = 2
 
 function ns.InitDB()
 	if type(VendettaForeverDB) ~= "table" then VendettaForeverDB = {} end
@@ -202,6 +202,7 @@ function ns.InitDB()
 	if type(db.list) ~= "table" then db.list = {} end
 	if type(db.lastRecapAt) ~= "number" then db.lastRecapAt = nil end
 	if type(db.lastRecapSig) ~= "string" then db.lastRecapSig = nil end
+	if ns.num(db.minimapAngle) == nil then db.minimapAngle = 45 end
 	db.version = DB_VERSION
 	ns.db = db
 	ns.List:Reindex()

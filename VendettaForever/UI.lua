@@ -602,11 +602,143 @@ local function createPromptFrame()
 	end
 end
 
+-- ===========================================================================
+-- 小地图按钮
+-- 吸附在小地图外圈，左键打开/关闭仇人名单，右键拖动可绕小地图调整位置。
+-- ===========================================================================
+
+local MINIMAP_BUTTON_SIZE = 31
+local MINIMAP_BUTTON_PADDING = 8
+local DEFAULT_MINIMAP_ANGLE = 45
+local minimapButton
+
+local function normalizeAngle(angle)
+	angle = angle % 360
+	if angle > 180 then angle = angle - 360 end
+	return angle
+end
+
+local function savedMinimapAngle()
+	local angle = ns.num(ns.db and ns.db.minimapAngle) or DEFAULT_MINIMAP_ANGLE
+	return normalizeAngle(angle)
+end
+
+function UI:MinimapButtonAngle()
+	if minimapButton then return minimapButton.angle or savedMinimapAngle() end
+	return savedMinimapAngle()
+end
+
+function UI:UpdateMinimapButtonPosition(angle)
+	if not minimapButton or not Minimap then return end
+	angle = normalizeAngle(ns.num(angle) or savedMinimapAngle())
+
+	local width = ns.num(Minimap:GetWidth()) or 140
+	local height = ns.num(Minimap:GetHeight()) or 140
+	local radius = math.max(width, height) / 2 + MINIMAP_BUTTON_PADDING
+	local radians = math.rad(angle)
+
+	minimapButton:ClearAllPoints()
+	minimapButton:SetPoint("CENTER", Minimap, "CENTER",
+		math.cos(radians) * radius, math.sin(radians) * radius)
+	minimapButton.angle = angle
+end
+
+local function cursorAngleFromMinimap()
+	if not Minimap then return nil end
+	local mx, my = Minimap:GetCenter()
+	local cx, cy = GetCursorPosition()
+	if not mx or not my or not cx or not cy then return nil end
+	local scale = UIParent:GetEffectiveScale()
+	if not scale or scale <= 0 then return nil end
+	cx, cy = cx / scale, cy / scale
+	return math.deg(math.atan2(cy - my, cx - mx))
+end
+
+local function createMinimapButton()
+	if not Minimap then return end
+
+	minimapButton = CreateFrame("Button", "VendettaForeverMinimapButton", Minimap)
+	minimapButton:SetSize(MINIMAP_BUTTON_SIZE, MINIMAP_BUTTON_SIZE)
+	minimapButton:SetFrameStrata("MEDIUM")
+	minimapButton:SetFrameLevel(Minimap:GetFrameLevel() + 8)
+	minimapButton:RegisterForClicks("LeftButtonUp")
+	minimapButton:RegisterForDrag("RightButton")
+
+	local background = minimapButton:CreateTexture(nil, "BACKGROUND")
+	background:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+	background:SetSize(20, 20)
+	background:SetPoint("TOPLEFT", minimapButton, "TOPLEFT", 7, -5)
+
+	local border = minimapButton:CreateTexture(nil, "OVERLAY")
+	border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+	border:SetSize(53, 53)
+	border:SetPoint("TOPLEFT", minimapButton, "TOPLEFT", 0, 0)
+
+	local icon = minimapButton:CreateTexture(nil, "ARTWORK")
+	icon:SetTexture(ns.SKULL_PATH)
+	icon:SetSize(20, 20)
+	icon:SetPoint("TOPLEFT", minimapButton, "TOPLEFT", 7, -5)
+	minimapButton.icon = icon
+
+	minimapButton:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+
+	minimapButton:SetScript("OnEnter", function(self)
+		if not GameTooltip then return end
+		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+		GameTooltip:AddLine("仇人名单", 1, 0.82, 0.3)
+		GameTooltip:AddLine("左键：打开 / 关闭仇人界面", 1, 1, 1)
+		GameTooltip:AddLine("右键拖动：绕小地图调整图标位置", 0.85, 0.85, 0.85)
+		GameTooltip:AddLine("当前仇人：" .. tostring(ns.List:Count()) .. " 名", 0.85, 0.85, 0.85)
+		GameTooltip:Show()
+	end)
+	minimapButton:SetScript("OnLeave", hideTooltip)
+
+	minimapButton:SetScript("OnClick", function(_, mouseButton)
+		if mouseButton ~= "LeftButton" then return end
+		if UI:IsListShown() then
+			UI:CloseList()
+		else
+			UI:OpenList()
+		end
+	end)
+
+	minimapButton:SetScript("OnDragStart", function(self)
+		self.dragging = true
+		hideTooltip()
+		local function followCursor()
+			if not self.dragging then return end
+			local angle = cursorAngleFromMinimap()
+			if angle then UI:UpdateMinimapButtonPosition(angle) end
+		end
+		self:SetScript("OnUpdate", followCursor)
+		followCursor()
+	end)
+
+	minimapButton:SetScript("OnDragStop", function(self)
+		self.dragging = false
+		self:SetScript("OnUpdate", nil)
+		local angle = cursorAngleFromMinimap()
+		if angle then UI:UpdateMinimapButtonPosition(angle) end
+		if ns.db then ns.db.minimapAngle = self.angle or savedMinimapAngle() end
+	end)
+
+	UI:UpdateMinimapButtonPosition()
+
+	-- 小地图尺寸变化（例如切换编辑模式布局）时重新计算半径。
+	local watcher = CreateFrame("Frame")
+	watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
+	watcher:RegisterEvent("DISPLAY_SIZE_CHANGED")
+	watcher:SetScript("OnEvent", function()
+		UI:UpdateMinimapButtonPosition()
+	end)
+end
+
 function UI:Init()
 	if initialized then return end
 	initialized = true
 	createMainFrame()
 	createPromptFrame()
+	createMinimapButton()
 end
 
 -- ===========================================================================

@@ -103,6 +103,11 @@ function Widget:SetHeight(h) self.height = h end
 function Widget:GetWidth() return self.width end
 function Widget:GetHeight() return self.height end
 function Widget:SetAlpha(a) self.alpha = a end
+function Widget:GetCenter()
+	if self.centerX and self.centerY then return self.centerX, self.centerY end
+	return (self.width or 0) / 2, (self.height or 0) / 2
+end
+function Widget:GetEffectiveScale() return 1 end
 function Widget:SetFrameStrata(s) self.frameStrata = s end
 function Widget:GetFrameStrata() return self.frameStrata end
 function Widget:SetFrameLevel(level) self.frameLevel = level end
@@ -113,6 +118,7 @@ function Widget:SetClampedToScreen(v) self.clamped = v end
 function Widget:EnableMouse(v) self.mouseEnabled = v end
 function Widget:EnableMouseWheel(v) self.wheelEnabled = v end
 function Widget:RegisterForDrag(...) self.dragButtons = { ... } end
+function Widget:RegisterForClicks(...) self.clickButtons = { ... } end
 function Widget:StartMoving() self.moving = true end
 function Widget:StopMovingOrSizing() self.moving = false end
 function Widget:Raise() end
@@ -227,6 +233,11 @@ function CreateFrame(frameType, name, parent, template)
 	return f
 end
 
+-- Minimap used by the minimap button.
+_G.Minimap = CreateFrame("Frame", "Minimap", UIParent)
+Minimap:SetSize(140, 140)
+Minimap.centerX, Minimap.centerY = 500, 500
+
 -- Tooltip
 local tooltip = newWidget("GameTooltip", UIParent)
 tooltip.lines = {}
@@ -252,6 +263,7 @@ function GetZoneText() return M.Zone end
 function GetSubZoneText() return "" end
 function IsInInstance() return M.InInstance, M.InInstance and "party" or "none" end
 function InCombatLockdown() return false end
+function GetCursorPosition() return M.CursorX or 500, M.CursorY or 500 end
 
 function C_DeathRecap_GetRecapEvents() return M.Recap end
 C_DeathRecap = { GetRecapEvents = C_DeathRecap_GetRecapEvents }
