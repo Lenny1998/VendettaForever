@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: |cffff5555仇人名单|r
+## Notes: 野外被敌对阵营玩家击杀后自动记录仇人；仇人靠近时提示并可在其姓名板上标记骷髅。
+## Author: VendettaForever
+## Version: 1.0.0
+## SavedVariables: VendettaForeverDB
+## IconTexture: Interface\TargetingFrame\UI-RaidTargetingIcon_8
+## X-Category: PvP
+
+Core.lua
+UI.lua
+Main.lua
