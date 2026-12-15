@@ -334,6 +334,34 @@ ok(math.abs(ns.db.minimapAngle - 90) < 0.01, "right-drag saves the new minimap a
 local _, _, _, nX, nY = minimapButton:GetPoint(1)
 ok(math.abs(nX) < 0.01 and math.abs(nY - 78) < 0.01, "minimap button moved above the minimap")
 ok(minimapButton:GetScript("OnUpdate") == nil, "drag update handler is removed on stop")
+
+-- Left-drag works too, and does not trigger the click that opens the list.
+M.CursorX, M.CursorY = 500, 420 -- directly below the minimap center
+minimapButton.scripts.OnDragStart(minimapButton, "LeftButton")
+onUpdate = minimapButton:GetScript("OnUpdate")
+if onUpdate then onUpdate(minimapButton) end
+minimapButton.scripts.OnDragStop(minimapButton, "LeftButton")
+ok(math.abs(ns.db.minimapAngle + 90) < 0.01, "left-drag saves the new minimap angle")
+local _, _, _, lX, lY = minimapButton:GetPoint(1)
+ok(math.abs(lX) < 0.01 and math.abs(lY + 78) < 0.01, "minimap button moved below the minimap")
+minimapButton:Click() -- client may fire OnClick when a drag ends
+ok(not VendettaForeverFrame:IsShown(), "left-drag does not accidentally open the list")
+minimapButton:Click()
+ok(VendettaForeverFrame:IsShown(), "a real left click still opens the list after dragging")
+minimapButton:Click()
+ok(not VendettaForeverFrame:IsShown(), "the next left click closes the list")
+
+-- If the client does not send OnClick after a drag, the anti-misclick flag clears itself.
+M.CursorX, M.CursorY = 560, 500 -- directly right of the minimap center
+minimapButton.scripts.OnDragStart(minimapButton, "LeftButton")
+minimapButton.scripts.OnDragStop(minimapButton, "LeftButton")
+ok(minimapButton.wasDragged == true, "drag flag is set after a drag")
+M.advance(0.1)
+ok(minimapButton.wasDragged == nil, "drag flag clears shortly after the drag stops")
+minimapButton:Click()
+ok(VendettaForeverFrame:IsShown(), "click after the drag flag clears opens the list")
+minimapButton:Click()
+ok(not VendettaForeverFrame:IsShown(), "list closes again")
 M.CursorX, M.CursorY = 500, 500
 
 -- ===========================================================================

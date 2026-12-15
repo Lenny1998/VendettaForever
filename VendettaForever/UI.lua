@@ -604,7 +604,7 @@ end
 
 -- ===========================================================================
 -- 小地图按钮
--- 吸附在小地图外圈，左键打开/关闭仇人名单，右键拖动可绕小地图调整位置。
+-- 吸附在小地图外圈，左键打开/关闭仇人名单；左键或右键拖动可绕小地图调整位置。
 -- ===========================================================================
 
 local MINIMAP_BUTTON_SIZE = 31
@@ -662,7 +662,7 @@ local function createMinimapButton()
 	minimapButton:SetFrameStrata("MEDIUM")
 	minimapButton:SetFrameLevel(Minimap:GetFrameLevel() + 8)
 	minimapButton:RegisterForClicks("LeftButtonUp")
-	minimapButton:RegisterForDrag("RightButton")
+	minimapButton:RegisterForDrag("LeftButton", "RightButton")
 
 	local background = minimapButton:CreateTexture(nil, "BACKGROUND")
 	background:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
@@ -687,14 +687,19 @@ local function createMinimapButton()
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 		GameTooltip:AddLine("仇人名单", 1, 0.82, 0.3)
 		GameTooltip:AddLine("左键：打开 / 关闭仇人界面", 1, 1, 1)
-		GameTooltip:AddLine("右键拖动：绕小地图调整图标位置", 0.85, 0.85, 0.85)
+		GameTooltip:AddLine("左键或右键拖动：绕小地图调整图标位置", 0.85, 0.85, 0.85)
 		GameTooltip:AddLine("当前仇人：" .. tostring(ns.List:Count()) .. " 名", 0.85, 0.85, 0.85)
 		GameTooltip:Show()
 	end)
 	minimapButton:SetScript("OnLeave", hideTooltip)
 
-	minimapButton:SetScript("OnClick", function(_, mouseButton)
+	minimapButton:SetScript("OnClick", function(self, mouseButton)
 		if mouseButton ~= "LeftButton" then return end
+		-- 左键拖动结束时，有些客户端还会补一个 OnClick，这里把它忽略掉。
+		if self.wasDragged then
+			self.wasDragged = nil
+			return
+		end
 		if UI:IsListShown() then
 			UI:CloseList()
 		else
@@ -703,6 +708,7 @@ local function createMinimapButton()
 	end)
 
 	minimapButton:SetScript("OnDragStart", function(self)
+		self.wasDragged = true
 		self.dragging = true
 		hideTooltip()
 		local function followCursor()
@@ -720,6 +726,12 @@ local function createMinimapButton()
 		local angle = cursorAngleFromMinimap()
 		if angle then UI:UpdateMinimapButtonPosition(angle) end
 		if ns.db then ns.db.minimapAngle = self.angle or savedMinimapAngle() end
+
+		-- 客户端在拖动后若没有触发 OnClick，也要及时清掉防误触标记。
+		local button = self
+		C_Timer.After(0.05, function()
+			button.wasDragged = nil
+		end)
 	end)
 
 	UI:UpdateMinimapButtonPosition()
