@@ -10,7 +10,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON
-ns.VERSION = "1.4.0"
+ns.VERSION = "1.5.0"
 ns.PREFIX = "|cffff5555仇人名单|r "
 ns.SKULL_PATH = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 ns.SKULL = "|T" .. ns.SKULL_PATH .. ":0|t"
@@ -194,7 +194,7 @@ end
 -- 数据库
 -- ===========================================================================
 
-local DB_VERSION = 3
+local DB_VERSION = 4
 
 function ns.InitDB()
 	if type(VendettaForeverDB) ~= "table" then VendettaForeverDB = {} end
@@ -202,7 +202,17 @@ function ns.InitDB()
 	if type(db.list) ~= "table" then db.list = {} end
 	if type(db.lastRecapAt) ~= "number" then db.lastRecapAt = nil end
 	if type(db.lastRecapSig) ~= "string" then db.lastRecapSig = nil end
-	if ns.num(db.minimapAngle) == nil then db.minimapAngle = 45 end
+	if ns.num(db.minimapAngle) == nil then
+		-- 1.4.0 曾保存过自由拖动坐标；有坐标时换算成角度，让图标回到小地图边缘。
+		local oldX, oldY = ns.num(db.minimapX), ns.num(db.minimapY)
+		if oldX and oldY and (oldX ~= 0 or oldY ~= 0) then
+			db.minimapAngle = math.deg(math.atan2(oldY, oldX))
+		else
+			db.minimapAngle = 45
+		end
+	end
+	db.minimapX = nil
+	db.minimapY = nil
 	db.version = DB_VERSION
 	ns.db = db
 	ns.List:Reindex()

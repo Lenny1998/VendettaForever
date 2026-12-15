@@ -604,11 +604,11 @@ end
 
 -- ===========================================================================
 -- 小地图按钮
--- 默认吸附在小地图外圈；左键打开/关闭仇人名单，左右键拖动都直接跟随鼠标移动。
+-- 吸附在小地图外圈；左键打开/关闭仇人名单，左右键拖动都沿小地图边缘跟随鼠标。
 -- ===========================================================================
 
 local MINIMAP_BUTTON_SIZE = 31
-local MINIMAP_BUTTON_PADDING = 8
+local MINIMAP_BUTTON_PADDING = 10
 local DEFAULT_MINIMAP_ANGLE = 45
 local minimapButton
 
@@ -628,39 +628,41 @@ function UI:MinimapButtonAngle()
 	return savedMinimapAngle()
 end
 
-function UI:SetMinimapButtonOffset(x, y)
-	if not minimapButton or not Minimap then return end
-	x = ns.num(x) or 0
-	y = ns.num(y) or 0
-
-	minimapButton:ClearAllPoints()
-	minimapButton:SetPoint("CENTER", Minimap, "CENTER", x, y)
-	minimapButton.offsetX, minimapButton.offsetY = x, y
-	minimapButton.angle = normalizeAngle(math.deg(math.atan2(y, x)))
-end
-
 local function minimapRadius()
 	local width = ns.num(Minimap and Minimap:GetWidth()) or 140
 	local height = ns.num(Minimap and Minimap:GetHeight()) or 140
 	return math.max(width, height) / 2 + MINIMAP_BUTTON_PADDING
 end
 
-local function savedMinimapOffset()
-	local x = ns.num(ns.db and ns.db.minimapX)
-	local y = ns.num(ns.db and ns.db.minimapY)
-	if x and y then return x, y end
-
-	-- 兼容旧版本只保存角度的情况：按当前小地图尺寸推算初始位置。
-	local angle = savedMinimapAngle()
+-- 把图标放到小地图边缘的指定角度：0 度在右侧，90 度在上方，180 度在左侧。
+function UI:SetMinimapAngle(angle)
+	if not minimapButton or not Minimap then return end
+	angle = normalizeAngle(ns.num(angle) or savedMinimapAngle())
 	local radius = minimapRadius()
 	local radians = math.rad(angle)
-	return math.cos(radians) * radius, math.sin(radians) * radius
+
+	minimapButton:ClearAllPoints()
+	minimapButton:SetPoint("CENTER", Minimap, "CENTER",
+		math.cos(radians) * radius, math.sin(radians) * radius)
+	minimapButton.angle = angle
 end
 
 function UI:UpdateMinimapButtonPosition()
 	if not minimapButton or not Minimap then return end
-	local x, y = savedMinimapOffset()
-	self:SetMinimapButtonOffset(x, y)
+	self:SetMinimapAngle(savedMinimapAngle())
+end
+
+-- 小地图按钮沿用的经典做法：鼠标相对小地图中心的方向就是图标在边缘的角度。
+-- 用 Minimap 的有效缩放换算鼠标坐标，保证拖动速度和方向与鼠标一致。
+local function cursorAngleFromMinimap()
+	if not Minimap then return nil end
+	local cursorX, cursorY = GetCursorPosition()
+	local centerX, centerY = Minimap:GetCenter()
+	if not cursorX or not cursorY or not centerX or not centerY then return nil end
+	local scale = Minimap:GetEffectiveScale()
+	if not scale or scale <= 0 then return nil end
+	cursorX, cursorY = cursorX / scale, cursorY / scale
+	return math.deg(math.atan2(cursorY - centerY, cursorX - centerX))
 end
 
 local function createMinimapButton()
@@ -696,7 +698,7 @@ local function createMinimapButton()
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 		GameTooltip:AddLine("仇人名单", 1, 0.82, 0.3)
 		GameTooltip:AddLine("左键：打开 / 关闭仇人界面", 1, 1, 1)
-		GameTooltip:AddLine("左键或右键拖动：直接跟随鼠标移动图标", 0.85, 0.85, 0.85)
+		GameTooltip:AddLine("左键或右键拖动：沿小地图边缘移动图标", 0.85, 0.85, 0.85)
 		GameTooltip:AddLine("当前仇人：" .. tostring(ns.List:Count()) .. " 名", 0.85, 0.85, 0.85)
 		GameTooltip:Show()
 	end)
@@ -721,29 +723,12 @@ local function createMinimapButton()
 		self.dragging = true
 		hideTooltip()
 
-		local cursorX, cursorY = GetCursorPosition()
-		if not cursorX or not cursorY then
-			self.wasDragged = nil
-			self.dragging = false
-			return
-		end
-		local scale = Minimap:GetEffectiveScale()
-		if not scale or scale <= 0 then scale = 1 end
-
-		-- 图标按鼠标的实际位移 1:1 移动，从当前位置开始，不绕圈也不跳位。
-		self.dragStartCursorX, self.dragStartCursorY = cursorX, cursorY
-		self.dragStartX = self.offsetX or 0
-		self.dragStartY = self.offsetY or 0
-		self.dragScale = scale
-
 		local function followCursor()
 			if not self.dragging then return end
-			local cx, cy = GetCursorPosition()
-			if not cx or not cy then return end
-			UI:SetMinimapButtonOffset(
-				self.dragStartX + (cx - self.dragStartCursorX) / self.dragScale,
-				self.dragStartY + (cy - self.dragStartCursorY) / self.dragScale
-			)
+			local angle = cursorAngleFromMinimap()
+			if not angle then return end
+			UI:SetMinimapAngle(angle)
+			if ns.db then ns.db.minimapAngle = angle end
 		end
 		self:SetScript("OnUpdate", followCursor)
 	end)
@@ -752,22 +737,13 @@ local function createMinimapButton()
 		self.dragging = false
 		self:SetScript("OnUpdate", nil)
 
-		local cursorX, cursorY = GetCursorPosition()
-		if self.dragStartX and self.dragStartY and cursorX and cursorY
-			and self.dragStartCursorX and self.dragStartCursorY then
-			UI:SetMinimapButtonOffset(
-				self.dragStartX + (cursorX - self.dragStartCursorX) / (self.dragScale or 1),
-				self.dragStartY + (cursorY - self.dragStartCursorY) / (self.dragScale or 1)
-			)
-		end
-		if ns.db then
-			ns.db.minimapX = self.offsetX
-			ns.db.minimapY = self.offsetY
+		local angle = cursorAngleFromMinimap()
+		if angle then
+			UI:SetMinimapAngle(angle)
+			if ns.db then ns.db.minimapAngle = angle end
+		elseif ns.db then
 			ns.db.minimapAngle = self.angle or savedMinimapAngle()
 		end
-		self.dragStartCursorX, self.dragStartCursorY = nil, nil
-		self.dragStartX, self.dragStartY = nil, nil
-		self.dragScale = nil
 
 		-- 客户端在拖动后若没有触发 OnClick，也要及时清掉防误触标记。
 		local button = self
