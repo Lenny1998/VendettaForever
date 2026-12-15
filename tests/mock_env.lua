@@ -107,7 +107,7 @@ function Widget:GetCenter()
 	if self.centerX and self.centerY then return self.centerX, self.centerY end
 	return (self.width or 0) / 2, (self.height or 0) / 2
 end
-function Widget:GetEffectiveScale() return 1 end
+function Widget:GetEffectiveScale() return self.effectiveScale or 1 end
 function Widget:SetFrameStrata(s) self.frameStrata = s end
 function Widget:GetFrameStrata() return self.frameStrata end
 function Widget:SetFrameLevel(level) self.frameLevel = level end

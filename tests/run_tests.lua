@@ -329,51 +329,57 @@ M.CursorX, M.CursorY = 520, 580 -- near, but not on, the icon's current 45-degre
 minimapButton.scripts.OnDragStart(minimapButton, "LeftButton")
 local onUpdate = minimapButton:GetScript("OnUpdate")
 if onUpdate then onUpdate(minimapButton) end
-ok(math.abs(ns.db.minimapAngle - 45) < 0.01, "drag start does not jump to a default angle")
 local _, _, _, jX, jY = minimapButton:GetPoint(1)
 ok(math.abs(jX - mX) < 0.01 and math.abs(jY - mY) < 0.01, "drag start keeps the current button position")
-minimapButton.scripts.OnDragStop(minimapButton, "LeftButton")
-M.advance(0.1) -- clear the anti-misclick flag when no OnClick follows
-ok(minimapButton.wasDragged == nil, "drag flag clears after the drag ends")
 
--- Right-drag from the current spot to the top.
-M.CursorX, M.CursorY = 560, 560 -- on the current 45-degree radial line
-minimapButton.scripts.OnDragStart(minimapButton, "RightButton")
-onUpdate = minimapButton:GetScript("OnUpdate")
-M.CursorX, M.CursorY = 500, 580 -- directly above the minimap center
+-- Left-drag follows the cursor at the same speed and in the same direction.
+M.CursorX, M.CursorY = 560, 560 -- cursor moved by (+40, -20)
 if onUpdate then onUpdate(minimapButton) end
-minimapButton.scripts.OnDragStop(minimapButton, "RightButton")
-ok(math.abs(ns.db.minimapAngle - 90) < 0.01, "right-drag saves the new minimap angle")
-local _, _, _, nX, nY = minimapButton:GetPoint(1)
-ok(math.abs(nX) < 0.01 and math.abs(nY - 78) < 0.01, "minimap button moved above the minimap")
-ok(minimapButton:GetScript("OnUpdate") == nil, "drag update handler is removed on stop")
-M.advance(0.1)
-
--- Left-drag from the top around to the bottom; dropping must not open the list.
-M.CursorX, M.CursorY = 500, 580
-minimapButton.scripts.OnDragStart(minimapButton, "LeftButton")
-onUpdate = minimapButton:GetScript("OnUpdate")
-M.CursorX, M.CursorY = 500, 420 -- directly below the minimap center
-if onUpdate then onUpdate(minimapButton) end
+local _, _, _, dX, dY = minimapButton:GetPoint(1)
+ok(math.abs((dX - mX) - 40) < 0.01 and math.abs((dY - mY) + 20) < 0.01,
+	"left-drag follows the cursor 1:1 in speed and direction")
 minimapButton.scripts.OnDragStop(minimapButton, "LeftButton")
-ok(math.abs(ns.db.minimapAngle + 90) < 0.01, "left-drag saves the new minimap angle")
-local _, _, _, lX, lY = minimapButton:GetPoint(1)
-ok(math.abs(lX) < 0.01 and math.abs(lY + 78) < 0.01, "minimap button moved below the minimap")
+ok(math.abs(ns.db.minimapX - dX) < 0.01 and math.abs(ns.db.minimapY - dY) < 0.01,
+	"drag position is saved as coordinates")
+local _, _, _, sX, sY = minimapButton:GetPoint(1)
+ok(math.abs(sX - dX) < 0.01 and math.abs(sY - dY) < 0.01, "button stays where it was dropped")
 minimapButton:Click() -- client may fire OnClick when a drag ends
 ok(not VendettaForeverFrame:IsShown(), "left-drag does not accidentally open the list")
 minimapButton:Click()
 ok(VendettaForeverFrame:IsShown(), "a real left click still opens the list after dragging")
 minimapButton:Click()
 ok(not VendettaForeverFrame:IsShown(), "the next left click closes the list")
+ok(minimapButton:GetScript("OnUpdate") == nil, "drag update handler is removed on stop")
+
+-- Right-drag also follows the cursor 1:1, respecting the minimap scale.
+Minimap.effectiveScale = 0.5
+M.CursorX, M.CursorY = 560, 560
+minimapButton.scripts.OnDragStart(minimapButton, "RightButton")
+onUpdate = minimapButton:GetScript("OnUpdate")
+M.CursorX, M.CursorY = 540, 570 -- cursor moved by (-20, +10) pixels
+if onUpdate then onUpdate(minimapButton) end
+minimapButton.scripts.OnDragStop(minimapButton, "RightButton")
+local _, _, _, rX, rY = minimapButton:GetPoint(1)
+ok(math.abs((rX - sX) + 40) < 0.01 and math.abs((rY - sY) - 20) < 0.01,
+	"right-drag follows the cursor at the correct scale")
+Minimap.effectiveScale = 1
+ok(minimapButton:GetScript("OnUpdate") == nil, "right-drag update handler is removed on stop")
+M.advance(0.1)
+
+-- Saved coordinates are reapplied when the display/layout changes.
+local savedX, savedY = ns.db.minimapX, ns.db.minimapY
+M.fire("DISPLAY_SIZE_CHANGED")
+local _, _, _, uX, uY = minimapButton:GetPoint(1)
+ok(math.abs(uX - savedX) < 0.01 and math.abs(uY - savedY) < 0.01,
+	"saved drag position is restored after a display change")
 
 -- If the client does not send OnClick after a drag, the anti-misclick flag clears itself.
-M.CursorX, M.CursorY = 500, 420
+M.CursorX, M.CursorY = 540, 570
 minimapButton.scripts.OnDragStart(minimapButton, "LeftButton")
 onUpdate = minimapButton:GetScript("OnUpdate")
-M.CursorX, M.CursorY = 560, 500 -- directly right of the minimap center
+M.CursorX, M.CursorY = 560, 570
 if onUpdate then onUpdate(minimapButton) end
 minimapButton.scripts.OnDragStop(minimapButton, "LeftButton")
-ok(math.abs(ns.db.minimapAngle) < 0.01, "left-drag to the right side saves angle 0")
 ok(minimapButton.wasDragged == true, "drag flag is set after a drag")
 M.advance(0.1)
 ok(minimapButton.wasDragged == nil, "drag flag clears shortly after the drag stops")
