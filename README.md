@@ -4,7 +4,7 @@
 
 ## 下载
 
-前往 [Releases](https://github.com/Lenny1998/VendettaForever/releases/latest) 下载 `VendettaForever-1.5.0.zip`，或直接复制仓库中的 `VendettaForever/` 文件夹。
+前往 [Releases](https://github.com/Lenny1998/VendettaForever/releases/latest) 下载 `VendettaForever-1.5.1.zip`，或直接复制仓库中的 `VendettaForever/` 文件夹。
 
 ## 安装
 
@@ -34,12 +34,60 @@
 
 完整说明、记录规则、排错和限制见 [`VendettaForever/README.md`](VendettaForever/README.md)。
 
+## 自动发版（GitHub Release + CurseForge）
+
+推送形如 `v1.5.1` 的 tag 后，[`.github/workflows/release.yml`](.github/workflows/release.yml) 会自动执行：
+
+1. 运行 Lua 离线测试、Python 发布脚本测试和 `forever-lint` 静态检查；
+2. 校验 tag、TOC `## Version`、`Core.lua` 的 `ns.VERSION` 三者一致；
+3. 打包 `dist/VendettaForever-<version>.zip`，并从 `CHANGELOG.md` 提取对应版本的发布说明；
+4. 创建 GitHub Release 并上传 zip；
+5. 通过 CurseForge 官方 Upload API 把同一个 zip 上传到 CurseForge 项目 **Grudge-WoWForever**（项目 ID `1891349`，写在插件 TOC 的 `## X-Curse-Project-ID` 中）。
+
+### 首次配置（只需一次）
+
+1. 在 [CurseForge 作者后台的 API Tokens 页面](https://authors.curseforge.com/#/settings/api-tokens) 生成一个用于该项目上传的 token。
+2. 打开 GitHub 仓库的 **Settings → Secrets and variables → Actions → New repository secret**，名称填 `CF_API_TOKEN`，值填上一步的 token。
+3. 可选：在 **Variables** 页新建 `CF_GAME_VERSION_NAMES`（默认 `1.60.1,1.60.2`），用逗号分隔要关联的无限服版本名。
+
+### 发布新版本
+
+1. 同时修改 `VendettaForever/VendettaForever.toc` 的 `## Version` 和 `VendettaForever/Core.lua` 的 `ns.VERSION`，两处必须一致。
+2. 在 `CHANGELOG.md` 最上方新增对应版本的段落，写清中英文更新说明。
+3. 提交并推送 `main`，然后创建并推送 tag：
+
+   ```bash
+   git tag -a v1.5.1 -m "v1.5.1"
+   git push origin v1.5.1
+   ```
+
+4. 在 GitHub 的 **Actions → Release** 中查看结果。成功后 GitHub Release 与 CurseForge 项目的 Files 页都会出现新版本。
+
+> 如果 `Upload zip to CurseForge` 步骤失败：先检查 Secret 是否配置正确，再到 Actions 里执行 **Re-run failed jobs**（只会重跑 CurseForge 上传）。重跑前先查看 CurseForge 项目的 Files 页，避免“响应丢失但文件其实已上传”时产生重复文件。
+>
+> CurseForge 的 API 只负责上传文件和对应 changelog；项目简介、详情页正文、截图仍需在网页后台维护。
+
+### 本地干跑与手动上传
+
+```bash
+python scripts/package_addon.py --version 1.5.1 --out-dir dist
+python scripts/extract_changelog.py --version 1.5.1 --out dist/release-notes.md
+
+# 只校验，不上传（没有 token 也可以）
+python scripts/curseforge_upload.py --zip dist/VendettaForever-1.5.1.zip --version 1.5.1 --changelog-file dist/release-notes.md --dry-run
+
+# 设置 token 后手动上传
+# PowerShell: $env:CF_API_TOKEN = "你的 token"
+python scripts/curseforge_upload.py --zip dist/VendettaForever-1.5.1.zip --version 1.5.1 --changelog-file dist/release-notes.md
+```
+
 ## 开发与测试
 
 需要 Python 3.10+：
 
 ```bash
-pip install lupa forever-lint
+pip install lupa==2.8 forever-lint==0.2.0
 python tests/run_tests.py
+python tests/test_scripts.py
 forever-lint VendettaForever
 ```

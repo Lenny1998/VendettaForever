@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build_release:
+    name: Build and publish GitHub Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        run: python -m pip install "lupa==2.8" "forever-lint==0.2.0"
+
+      - name: Run addon tests
+        run: python tests/run_tests.py
+
+      - name: Run Python script tests
+        run: python tests/test_scripts.py
+
+      - name: Lint addon for WoW Forever
+        run: forever-lint VendettaForever --no-color
+
+      - name: Validate tag and build release files
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Release tags must look like v1.2.3, got ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          python scripts/package_addon.py --version "$VERSION" --out-dir dist
+          python scripts/extract_changelog.py --version "$VERSION" --out dist/release-notes.md
+          cat dist/release-notes.md
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          ZIP="dist/VendettaForever-${VERSION}.zip"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$ZIP" \
+              --title "Grudge-WoWForever ${VERSION}" \
+              --notes-file dist/release-notes.md \
+              --verify-tag
+          fi
+
+      - name: Upload release files as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ steps.meta.outputs.version }}
+          path: |
+            dist/VendettaForever-*.zip
+            dist/release-notes.md
+          if-no-files-found: error
+          retention-days: 14
+
+  upload_curseforge:
+    name: Upload zip to CurseForge
+    needs: build_release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      CF_GAME_VERSION_NAMES: ${{ vars.CF_GAME_VERSION_NAMES }}
+      VERSION: ${{ needs.build_release.outputs.version }}
+    steps:
+      - name: Check CurseForge token
+        shell: bash
+        run: |
+          if [ -z "${CF_API_TOKEN:-}" ]; then
+            echo "::error::Missing repository secret CF_API_TOKEN. Add it under Settings > Secrets and variables > Actions > New repository secret."
+            exit 1
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download release files
+        uses: actions/download-artifact@v4
+        with:
+          name: release-${{ needs.build_release.outputs.version }}
+          path: dist
+
+      - name: Upload release zip to CurseForge
+        run: |
+          python scripts/curseforge_upload.py \
+            --zip "dist/VendettaForever-${VERSION}.zip" \
+            --version "${VERSION}" \
+            --changelog-file dist/release-notes.md
