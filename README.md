@@ -57,8 +57,9 @@
 3. 提交并推送 `main`，然后创建并推送 tag：
 
    ```bash
-   git tag -a v1.5.1 -m "v1.5.1"
-   git push origin v1.5.1
+   # 把 1.6.0 换成你要发布的新版本号（tag 必须与 TOC/Core 版本一致）
+   git tag -a v1.6.0 -m "v1.6.0"
+   git push origin v1.6.0
    ```
 
 4. 在 GitHub 的 **Actions → Release** 中查看结果。成功后 GitHub Release 与 CurseForge 项目的 Files 页都会出现新版本。
