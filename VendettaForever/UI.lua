@@ -11,7 +11,6 @@ ns.UI = UI
 local MAIN_WIDTH, MAIN_HEIGHT = 680, 520
 local ROW_STEP = 38
 local ROW_WIDTH = 624
-local PROMPT_TEST_KEY = "__prompt_test__"
 
 local COL = {
 	name = 10,
@@ -347,7 +346,7 @@ local function createMainFrame()
 	footer:SetPoint("BOTTOMLEFT", 16, 18)
 	footer:SetPoint("BOTTOMRIGHT", -16, 18)
 	footer:SetJustifyH("LEFT")
-	footer:SetText("提示：需开启敌方姓名板并设为总是显示；骷髅仅自己可见。命令：/vf 打开名单，/vf test 测试提示。")
+	footer:SetText("提示：需开启敌方姓名板并设为总是显示；骷髅仅自己可见。命令：/vf 打开名单。")
 	footer:SetTextColor(0.55, 0.55, 0.55)
 
 	if UISpecialFrames then
@@ -518,9 +517,7 @@ function UI:PrunePrompt()
 	local changed = false
 	for i = #promptQueue, 1, -1 do
 		local key = promptQueue[i]
-		local snapshot = promptEntries[key]
-		local isTest = type(snapshot) == "table" and snapshot.test == true
-		if not isTest and not ns.db.list[key] then
+		if not ns.db.list[key] then
 			table.remove(promptQueue, i)
 			promptSet[key] = nil
 			promptEntries[key] = nil
@@ -772,22 +769,8 @@ function UI:Init()
 end
 
 -- ===========================================================================
--- 测试提示 / 列表刷新
+-- 列表刷新
 -- ===========================================================================
-
-function UI:ShowTestPrompt()
-	self:Init()
-	local fake = {
-		key = PROMPT_TEST_KEY,
-		name = "测试",
-		surname = "玩家",
-		kills = 1,
-		classFile = "WARRIOR",
-		className = "战士",
-		test = true,
-	}
-	self:Prompt({ fake })
-end
 
 ns.On("LIST_CHANGED", function()
 	if mainFrame and mainFrame:IsShown() then UI:Refresh() end

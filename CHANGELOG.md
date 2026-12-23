@@ -3,6 +3,11 @@
 All notable changes to this addon are documented here. Each release section is
 used as the GitHub Release notes and as the CurseForge file changelog.
 
+## [1.5.2] - 2026-12-23
+
+- Removed the `/vf test` debug command now that the addon is live. `/vf` and `/vf help` remain; unknown subcommands now show a short hint instead of opening the list.
+- 正式上线后移除 `/vf test` 测试命令；`/vf` 和 `/vf help` 保留，输入未知子命令时会提示查看帮助。
+
 ## [1.5.1] - 2026-12-23
 
 - Automated release pipeline (GitHub Actions): tests, addon zip build, GitHub Release and CurseForge upload. No in-game changes.

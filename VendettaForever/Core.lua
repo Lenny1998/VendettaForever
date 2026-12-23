@@ -10,7 +10,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON
-ns.VERSION = "1.5.1"
+ns.VERSION = "1.5.2"
 ns.PREFIX = "|cffff5555仇人名单|r "
 ns.SKULL_PATH = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 ns.SKULL = "|T" .. ns.SKULL_PATH .. ":0|t"
@@ -627,8 +627,6 @@ function Radar:AcceptKeys(keys)
 			local record = nearby[key]
 			if record then attachMarker(entry, record.unit) end
 			names[#names + 1] = ns.ColorName(entry)
-		elseif key == "__prompt_test__" then
-			ns.Print("测试完成：实际游戏中会在对方姓名板上显示骷髅。")
 		end
 	end
 	if #names > 0 then

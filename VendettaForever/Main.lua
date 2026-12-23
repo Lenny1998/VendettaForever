@@ -15,7 +15,6 @@ end
 local function printHelp()
 	ns.Print("命令：")
 	ns.Print("  /vf        打开仇人名单")
-	ns.Print("  /vf test   弹出一个测试提示（不会真的标记）")
 	ns.Print("  /vf help   显示本帮助")
 end
 
@@ -34,13 +33,12 @@ SLASH_VENDETTAFOREVER1 = "/vf"
 SLASH_VENDETTAFOREVER2 = "/vendettaforever"
 SlashCmdList["VENDETTAFOREVER"] = function(msg)
 	local command = string.lower(trim(msg))
-	if command == "test" then
-		ns.UI:ShowTestPrompt()
-		ns.Print("已弹出测试提示。实际游戏中，仇人靠近时也会这样提示。")
+	if command == "" then
+		ns.UI:OpenList()
 	elseif command == "help" or command == "?" then
 		printHelp()
 	else
-		ns.UI:OpenList()
+		ns.Print("未知命令。输入 /vf help 查看帮助。")
 	end
 end
 

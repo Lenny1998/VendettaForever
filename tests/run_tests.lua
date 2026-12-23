@@ -289,17 +289,16 @@ ok(findChildByText(VendettaForeverFrame, "共 0 名仇人", "FontString") ~= nil
 VendettaForeverFrame:Hide()
 
 -- ===========================================================================
--- Test prompt
+-- Removed /vf test command and unknown subcommands
 -- ===========================================================================
 
-SlashCmdList["VENDETTAFOREVER"]("test")
-ok(VendettaForeverPrompt:IsShown(), "test prompt shown")
-ok(findChildByText(VendettaForeverPrompt, "测试 玩家", "FontString") ~= nil, "test prompt lists the test name")
 M.clearPrint()
-findButton(VendettaForeverPrompt, "是，标记骷髅"):Click()
-ok(not VendettaForeverPrompt:IsShown(), "test prompt closed")
-ok(M.outputContains("测试完成"), "test prompt result message")
-ok(ns.List:Count() == 0, "test prompt does not add entries")
+SlashCmdList["VENDETTAFOREVER"]("test")
+ok(not VendettaForeverPrompt:IsShown(), "/vf test no longer opens a test prompt")
+ok(not VendettaForeverFrame:IsShown(), "/vf test no longer opens the list instead")
+ok(M.outputContains("未知命令"), "/vf test reports an unknown command")
+SlashCmdList["VENDETTAFOREVER"]("help")
+ok(M.outputContains("/vf help"), "/vf help still works")
 
 -- ===========================================================================
 -- Minimap button
