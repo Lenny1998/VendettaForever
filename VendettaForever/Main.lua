@@ -14,8 +14,9 @@ end
 
 local function printHelp()
 	ns.Print("命令：")
-	ns.Print("  /vf        打开仇人名单")
-	ns.Print("  /vf help   显示本帮助")
+	ns.Print("  /vf              打开仇人名单")
+	ns.Print("  /vf add 名 姓    手动添加仇人")
+	ns.Print("  /vf help         显示本帮助")
 end
 
 -- 附近提示依赖敌方姓名板；如果姓名板只在战斗中显示，平时就看不到仇人。
@@ -32,11 +33,19 @@ end
 SLASH_VENDETTAFOREVER1 = "/vf"
 SLASH_VENDETTAFOREVER2 = "/vendettaforever"
 SlashCmdList["VENDETTAFOREVER"] = function(msg)
-	local command = string.lower(trim(msg))
+	local text = trim(msg)
+	local command, rest = string.match(text, "^(%S+)%s*(.-)$")
+	command = string.lower(command or "")
 	if command == "" then
 		ns.UI:OpenList()
 	elseif command == "help" or command == "?" then
 		printHelp()
+	elseif command == "add" then
+		if rest == "" then
+			ns.Print("用法：/vf add 名 姓")
+		else
+			ns.UI:AddManualByName(rest)
+		end
 	else
 		ns.Print("未知命令。输入 /vf help 查看帮助。")
 	end

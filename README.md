@@ -4,7 +4,7 @@
 
 ## 下载
 
-前往 [Releases](https://github.com/Lenny1998/VendettaForever/releases/latest) 下载 `VendettaForever-1.5.2.zip`，或直接复制仓库中的 `VendettaForever/` 文件夹。
+前往 [Releases](https://github.com/Lenny1998/VendettaForever/releases/latest) 下载 `VendettaForever-1.6.0.zip`，或直接复制仓库中的 `VendettaForever/` 文件夹。
 
 ## 安装
 
@@ -17,6 +17,7 @@
 
 - **自动记录**：野外被敌对玩家击杀后记录对方名字、最近击杀时间、次数和地点。
 - **独立名单**：`/vf` 打开窗口，可查看详情、移除单个仇人、连续点击两次清空、拖动并保存位置。
+- **手动录入**：名单窗口点“手动添加”，或输入 `/vf add 名 姓`，可直接把玩家加入仇人名单；手动条目不会伪造击杀时间。
 - **小地图按钮**：小地图外圈默认右上方显示骷髅小圆钮；左键打开/关闭名单，左键或右键拖动时图标始终贴着小地图边缘，沿边缘跟随鼠标的速度和方向移动，松开后保存位置。
 - **再次遇见提示**：仇人进入姓名板范围、成为目标或鼠标悬停目标时自动弹窗：
 
@@ -35,7 +36,7 @@
 
 ## 自动发版（GitHub Release + CurseForge）
 
-推送形如 `v1.5.2` 的 tag 后，[`.github/workflows/release.yml`](.github/workflows/release.yml) 会自动执行：
+推送形如 `v1.6.0` 的 tag 后，[`.github/workflows/release.yml`](.github/workflows/release.yml) 会自动执行：
 
 1. 运行 Lua 离线测试、Python 发布脚本测试和 `forever-lint` 静态检查；
 2. 校验 tag、TOC `## Version`、`Core.lua` 的 `ns.VERSION` 三者一致；
@@ -56,9 +57,9 @@
 3. 提交并推送 `main`，然后创建并推送 tag：
 
    ```bash
-   # 把 1.6.0 换成你要发布的新版本号（tag 必须与 TOC/Core 版本一致）
-   git tag -a v1.6.0 -m "v1.6.0"
-   git push origin v1.6.0
+   # 把 1.7.0 换成你要发布的新版本号（tag 必须与 TOC/Core 版本一致）
+   git tag -a v1.7.0 -m "v1.7.0"
+   git push origin v1.7.0
    ```
 
 4. 在 GitHub 的 **Actions → Release** 中查看结果。成功后 GitHub Release 与 CurseForge 项目的 Files 页都会出现新版本。
@@ -70,15 +71,15 @@
 ### 本地干跑与手动上传
 
 ```bash
-python scripts/package_addon.py --version 1.5.2 --out-dir dist
-python scripts/extract_changelog.py --version 1.5.2 --out dist/release-notes.md
+python scripts/package_addon.py --version 1.6.0 --out-dir dist
+python scripts/extract_changelog.py --version 1.6.0 --out dist/release-notes.md
 
 # 只校验，不上传（没有 token 也可以）
-python scripts/curseforge_upload.py --zip dist/VendettaForever-1.5.2.zip --version 1.5.2 --changelog-file dist/release-notes.md --dry-run
+python scripts/curseforge_upload.py --zip dist/VendettaForever-1.6.0.zip --version 1.6.0 --changelog-file dist/release-notes.md --dry-run
 
 # 设置 token 后手动上传
 # PowerShell: $env:CF_API_TOKEN = "你的 token"
-python scripts/curseforge_upload.py --zip dist/VendettaForever-1.5.2.zip --version 1.5.2 --changelog-file dist/release-notes.md
+python scripts/curseforge_upload.py --zip dist/VendettaForever-1.6.0.zip --version 1.6.0 --changelog-file dist/release-notes.md
 ```
 
 ## 开发与测试

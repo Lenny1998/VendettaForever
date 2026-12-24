@@ -3,6 +3,11 @@
 All notable changes to this addon are documented here. Each release section is
 used as the GitHub Release notes and as the CurseForge file changelog.
 
+## [1.6.0] - 2026-12-24
+
+- Added manual entry: the list window now has a “Manual Add” button, and `/vf add <name>` works as a shortcut. Manual entries keep their source and never fake a kill time or kill count.
+- 新增手动录入：名单窗口增加“手动添加”按钮，也可用 `/vf add 名 姓`。手动条目会显示来源，不会伪造击杀时间或击杀次数。
+
 ## [1.5.2] - 2026-12-23
 
 - Removed the `/vf test` debug command now that the addon is live. `/vf` and `/vf help` remain; unknown subcommands now show a short hint instead of opening the list.

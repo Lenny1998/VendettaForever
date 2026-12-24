@@ -35,6 +35,17 @@ local function findButton(root, text)
 	return findChildByText(root, text, "Button")
 end
 
+local function findChildByKind(root, kind, depth)
+	depth = depth or 0
+	if depth > 30 then return nil end
+	for _, child in ipairs(root.children or {}) do
+		if child.kind == kind then return child end
+		local found = findChildByKind(child, kind, depth + 1)
+		if found then return found end
+	end
+	return nil
+end
+
 local function findMarker(plate)
 	for _, child in ipairs(plate.children or {}) do
 		if child.kind == "Frame" then
@@ -286,6 +297,48 @@ removeButton:Click()
 ok(ns.List:Count() == 0, "removing the row deletes the foe")
 ok(findChildByText(VendettaForeverFrame, "名单还是空的", "FontString") ~= nil, "empty-state text shown")
 ok(findChildByText(VendettaForeverFrame, "共 0 名仇人", "FontString") ~= nil, "count updates")
+VendettaForeverFrame:Hide()
+
+-- ===========================================================================
+-- Manual entry
+-- ===========================================================================
+
+SlashCmdList["VENDETTAFOREVER"]("")
+ok(VendettaForeverFrame:IsShown(), "list opens for manual entry")
+local manualButton = findButton(VendettaForeverFrame, "手动添加")
+ok(manualButton ~= nil, "manual add button exists")
+manualButton:Click()
+ok(VendettaForeverManualDialog:IsShown(), "manual add dialog opens")
+local editBox = findChildByKind(VendettaForeverManualDialog, "EditBox")
+ok(editBox ~= nil, "manual add edit box exists")
+local targetPlayer = makeEnemy("目标", "玩家", "Player-1-00000005", "法师", "MAGE")
+M.setUnit("target", targetPlayer)
+findButton(VendettaForeverManualDialog, "从当前目标填入"):Click()
+ok(editBox:GetText() == "目标 玩家", "manual dialog fills the current target name")
+M.Units.target = nil
+editBox:SetText("手动 玩家")
+findButton(VendettaForeverManualDialog, "添加"):Click()
+ok(not VendettaForeverManualDialog:IsShown(), "manual add dialog closes after adding")
+ok(ns.List:Count() == 1, "manual entry added")
+local manualEntry = ns.List:Sorted()[1]
+ok(manualEntry.name == "手动" and manualEntry.surname == "玩家", "manual entry keeps the typed name")
+ok((manualEntry.kills or 0) == 0 and manualEntry.lastKillAt == nil and manualEntry.manual == true,
+	"manual entry does not fake a kill")
+ok(findChildByText(VendettaForeverFrame, "手动 玩家", "FontString") ~= nil, "manual entry appears in the list")
+ok(findChildByText(VendettaForeverFrame, "手动添加", "FontString") ~= nil, "manual entry shows its source")
+
+manualButton:Click()
+editBox = findChildByKind(VendettaForeverManualDialog, "EditBox")
+editBox:SetText("手动 玩家")
+findButton(VendettaForeverManualDialog, "添加"):Click()
+ok(ns.List:Count() == 1, "manual entry is not duplicated")
+
+M.clearPrint()
+SlashCmdList["VENDETTAFOREVER"]("add 命令 添加")
+ok(ns.List:Count() == 2, "/vf add adds another entry")
+ok(M.outputContains("已手动添加"), "/vf add reports success")
+ok(VendettaForeverFrame:IsShown(), "/vf add opens the list")
+ok(findChildByText(VendettaForeverFrame, "命令 添加", "FontString") ~= nil, "slash-added entry appears in the list")
 VendettaForeverFrame:Hide()
 
 -- ===========================================================================

@@ -10,7 +10,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON
-ns.VERSION = "1.5.2"
+ns.VERSION = "1.6.0"
 ns.PREFIX = "|cffff5555仇人名单|r "
 ns.SKULL_PATH = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 ns.SKULL = "|T" .. ns.SKULL_PATH .. ":0|t"
@@ -382,6 +382,42 @@ function List:RecordKill(info)
 	return key, entry, isNew
 end
 
+-- 手动录入：只按名字添加，不伪造击杀时间或击杀次数。
+function List:AddManual(name, info)
+	local first, surname = ns.SplitName(name)
+	if not first then return nil, nil, false end
+
+	local target = nil
+	if type(info) == "table" then
+		target = {
+			guid = ns.str(info.guid),
+			level = ns.num(info.level),
+			levelSkull = info.levelSkull and true or nil,
+			className = ns.str(info.className),
+			classFile = ns.str(info.classFile),
+		}
+	end
+
+	local existingKey, existing = self:Find(target and target.guid, first, surname)
+	if existing then return existingKey, existing, false end
+
+	local key, entry = self:Upsert({
+		name = first,
+		surname = surname,
+		guid = target and target.guid,
+		level = target and target.level,
+		levelSkull = target and target.levelSkull,
+		className = target and target.className,
+		classFile = target and target.classFile,
+	})
+	if not entry then return nil, nil, false end
+
+	entry.manual = true
+	entry.firstSeen = entry.firstSeen or time()
+	ns.Fire("LIST_CHANGED")
+	return key, entry, true
+end
+
 function List:Remove(key)
 	local entry = key and ns.db.list[key]
 	if not entry then return nil end
@@ -411,7 +447,8 @@ function List:Sorted()
 		t[#t + 1] = entry
 	end
 	table.sort(t, function(a, b)
-		local ak, bk = a.lastKillAt or 0, b.lastKillAt or 0
+		local ak = a.lastKillAt or a.firstSeen or 0
+		local bk = b.lastKillAt or b.firstSeen or 0
 		if ak ~= bk then return ak > bk end
 		local ac, bc = a.kills or 0, b.kills or 0
 		if ac ~= bc then return ac > bc end

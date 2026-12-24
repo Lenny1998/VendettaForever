@@ -178,6 +178,11 @@ function Widget:UnregisterEvent() end
 
 function Widget:SetText(text) self.text = text end
 function Widget:GetText() return self.text end
+function Widget:SetAutoFocus(v) self.autoFocus = v end
+function Widget:SetMaxLetters(n) self.maxLetters = n end
+function Widget:SetFocus() self.focused = true end
+function Widget:ClearFocus() self.focused = false end
+function Widget:HighlightText() self.highlighted = true end
 function Widget:SetTextColor(r, g, b, a) self.textColor = { r, g, b, a } end
 function Widget:SetJustifyH(v) self.justifyH = v end
 function Widget:SetJustifyV(v) self.justifyV = v end

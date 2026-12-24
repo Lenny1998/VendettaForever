@@ -21,8 +21,9 @@ local COL = {
 	remove = 574,
 }
 
-local mainFrame, scroll, scrollChild, countLabel, emptyLabel, clearButton
+local mainFrame, scroll, scrollChild, countLabel, emptyLabel, clearButton, manualButton
 local promptFrame, promptList, promptQuestion
+local manualDialog, manualEditBox, manualTargetInfo
 local rows = {}
 local promptQueue = {}
 local promptSet = {}
@@ -120,10 +121,13 @@ local function showRowTooltip(row)
 	if not entry or not GameTooltip then return end
 	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
 	GameTooltip:AddLine(classColored(entry))
-	GameTooltip:AddLine("被击杀次数：" .. tostring(entry.kills or 1) .. " 次", 1, 1, 1)
+	GameTooltip:AddLine("被击杀次数：" .. tostring(entry.kills or 0) .. " 次", 1, 1, 1)
 	GameTooltip:AddLine("首次记录：" .. timeOrDash(entry.firstSeen), 0.8, 0.8, 0.8)
-	GameTooltip:AddLine("最近被击杀：" .. timeOrDash(entry.lastKillAt), 0.8, 0.8, 0.8)
+	GameTooltip:AddLine("最近被击杀：" .. (entry.lastKillAt and timeOrDash(entry.lastKillAt) or "—"), 0.8, 0.8, 0.8)
 	GameTooltip:AddLine("地点：" .. (entry.zone or "未知"), 0.8, 0.8, 0.8)
+	if entry.manual and (entry.kills or 0) == 0 then
+		GameTooltip:AddLine("来源：手动添加", 0.8, 0.8, 0.8)
+	end
 
 	local parts = {}
 	if entry.className then parts[#parts + 1] = entry.className end
@@ -203,8 +207,8 @@ local function updateRow(row, entry)
 	row.entry = entry
 	row.name:SetText(classColored(entry))
 	row.level:SetText(levelText(entry))
-	row.time:SetText(formatTime(entry.lastKillAt or entry.firstSeen))
-	row.kills:SetText(tostring(entry.kills or 1) .. " 次")
+	row.time:SetText(entry.lastKillAt and formatTime(entry.lastKillAt) or "手动添加")
+	row.kills:SetText((entry.kills or 0) > 0 and (tostring(entry.kills) .. " 次") or "—")
 	row.zone:SetText(entry.zone or "未知")
 end
 
@@ -252,7 +256,7 @@ local function createMainFrame()
 
 	countLabel = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	countLabel:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 1, -2)
-	countLabel:SetText("共 0 名仇人 · 仅统计野外被敌对玩家击杀")
+	countLabel:SetText("共 0 名仇人 · 自动记录与手动添加")
 	countLabel:SetTextColor(0.68, 0.68, 0.68)
 
 	local accent = header:CreateTexture(nil, "BORDER")
@@ -298,6 +302,23 @@ local function createMainFrame()
 		GameTooltip:Show()
 	end)
 	clearButton:SetScript("OnLeave", hideTooltip)
+
+	manualButton = CreateFrame("Button", nil, mainFrame, "UIPanelButtonTemplate")
+	manualButton:SetSize(102, 22)
+	manualButton:SetPoint("TOPRIGHT", -154, -20)
+	manualButton:SetFrameLevel(header:GetFrameLevel() + 5)
+	manualButton:SetText("手动添加")
+	manualButton:SetScript("OnClick", function()
+		UI:ShowManualDialog()
+	end)
+	manualButton:SetScript("OnEnter", function(self)
+		if not GameTooltip then return end
+		GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+		GameTooltip:AddLine("手动添加仇人")
+		GameTooltip:AddLine("输入玩家名字，或从当前目标填入。", 0.8, 0.8, 0.8)
+		GameTooltip:Show()
+	end)
+	manualButton:SetScript("OnLeave", hideTooltip)
 
 	local columns = {
 		{ x = COL.name, text = "仇人" },
@@ -346,7 +367,7 @@ local function createMainFrame()
 	footer:SetPoint("BOTTOMLEFT", 16, 18)
 	footer:SetPoint("BOTTOMRIGHT", -16, 18)
 	footer:SetJustifyH("LEFT")
-	footer:SetText("提示：需开启敌方姓名板并设为总是显示；骷髅仅自己可见。命令：/vf 打开名单。")
+	footer:SetText("提示：需开启敌方姓名板；骷髅仅自己可见。命令：/vf 打开，/vf add 手动添加。")
 	footer:SetTextColor(0.55, 0.55, 0.55)
 
 	if UISpecialFrames then
@@ -375,7 +396,7 @@ function UI:Refresh()
 	local entries = ns.List:Sorted()
 	local count = #entries
 
-	countLabel:SetText("共 " .. tostring(count) .. " 名仇人 · 仅统计野外被敌对玩家击杀")
+	countLabel:SetText("共 " .. tostring(count) .. " 名仇人 · 自动记录与手动添加")
 
 	if count == 0 then
 		emptyLabel:Show()
@@ -600,6 +621,169 @@ local function createPromptFrame()
 end
 
 -- ===========================================================================
+-- 手动录入
+-- ===========================================================================
+
+local function createManualDialog()
+	if manualDialog then return end
+
+	manualDialog = CreateFrame("Frame", "VendettaForeverManualDialog", UIParent, "BackdropTemplate")
+	manualDialog:SetSize(460, 220)
+	manualDialog:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
+	manualDialog:SetFrameStrata("DIALOG")
+	manualDialog:SetFrameLevel(110)
+	manualDialog:SetToplevel(true)
+	manualDialog:Hide()
+	styleBackdrop(manualDialog)
+
+	local skull = manualDialog:CreateTexture(nil, "ARTWORK")
+	skull:SetSize(26, 26)
+	skull:SetPoint("TOPLEFT", 16, -12)
+	skull:SetTexture(ns.SKULL_PATH)
+
+	local title = manualDialog:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+	title:SetPoint("LEFT", skull, "RIGHT", 8, 0)
+	title:SetText("|cffffd100手动添加仇人|r")
+
+	local close = createCloseButton(manualDialog, function() manualDialog:Hide() end)
+	close:SetPoint("TOPRIGHT", -8, -8)
+
+	local label = manualDialog:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	label:SetPoint("TOPLEFT", 22, -54)
+	label:SetText("玩家名字（名 姓）：")
+
+	manualEditBox = CreateFrame("EditBox", nil, manualDialog, "InputBoxTemplate")
+	manualEditBox:SetSize(412, 30)
+	manualEditBox:SetPoint("TOPLEFT", 24, -76)
+	manualEditBox:SetAutoFocus(false)
+	manualEditBox:SetMaxLetters(48)
+	manualEditBox:SetScript("OnEnter", function()
+		UI:SubmitManualDialog()
+	end)
+	manualEditBox:SetScript("OnEscape", function()
+		manualDialog:Hide()
+	end)
+
+	local hint = manualDialog:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+	hint:SetPoint("TOPLEFT", 24, -112)
+	hint:SetText("例如：名 姓。也可以点下面的“从当前目标填入”。")
+	hint:SetTextColor(0.65, 0.65, 0.65)
+
+	local fromTarget = CreateFrame("Button", nil, manualDialog, "UIPanelButtonTemplate")
+	fromTarget:SetSize(150, 26)
+	fromTarget:SetPoint("BOTTOMLEFT", 24, 16)
+	fromTarget:SetText("从当前目标填入")
+	fromTarget:SetScript("OnClick", function()
+		UI:FillManualFromTarget()
+	end)
+
+	local add = CreateFrame("Button", nil, manualDialog, "UIPanelButtonTemplate")
+	add:SetSize(80, 26)
+	add:SetPoint("BOTTOMRIGHT", -112, 16)
+	add:SetText("添加")
+	add:SetScript("OnClick", function()
+		UI:SubmitManualDialog()
+	end)
+
+	local cancel = CreateFrame("Button", nil, manualDialog, "UIPanelButtonTemplate")
+	cancel:SetSize(80, 26)
+	cancel:SetPoint("BOTTOMRIGHT", -24, 16)
+	cancel:SetText("取消")
+	cancel:SetScript("OnClick", function()
+		manualDialog:Hide()
+	end)
+
+	manualDialog:SetScript("OnShow", function()
+		manualEditBox:SetText("")
+		manualTargetInfo = nil
+		manualEditBox:SetFocus()
+		manualEditBox:HighlightText()
+	end)
+	manualDialog:SetScript("OnHide", function()
+		manualEditBox:ClearFocus()
+		manualEditBox:SetText("")
+		manualTargetInfo = nil
+	end)
+
+	if UISpecialFrames then
+		tinsert(UISpecialFrames, "VendettaForeverManualDialog")
+	end
+end
+
+function UI:ShowManualDialog()
+	self:Init()
+	if not manualDialog then return end
+	manualDialog:Show()
+	manualDialog:Raise()
+end
+
+function UI:FillManualFromTarget()
+	if not manualEditBox or not manualDialog or not manualDialog:IsShown() then return end
+	local ok, isPlayer = ns.try(UnitIsPlayer, "target")
+	if not ok or ns.isSecret(isPlayer) or not isPlayer then
+		ns.Print("当前目标不是玩家。")
+		return
+	end
+	local info = ns.Radar:ReadUnitInfo("target")
+	if not info.name then
+		ns.Print("无法读取当前目标的名字。")
+		return
+	end
+	manualTargetInfo = info
+	manualEditBox:SetText(ns.FullName(info.name, info.surname))
+	manualEditBox:SetFocus()
+	manualEditBox:HighlightText()
+end
+
+function UI:AddManualName(text, targetInfo, openList)
+	local first, surname = ns.SplitName(text)
+	if not first then
+		ns.Print("请输入玩家名字，例如：名 姓。")
+		return nil
+	end
+	local fullName = ns.FullName(first, surname)
+	local info = nil
+	if type(targetInfo) == "table" and targetInfo.name
+		and string.lower(ns.FullName(targetInfo.name, targetInfo.surname)) == string.lower(fullName) then
+		info = targetInfo
+	end
+
+	local key, entry, added = ns.List:AddManual(fullName, info)
+	if not entry then
+		ns.Print("无法添加这个玩家。")
+		return nil
+	end
+	if added then
+		ns.Print("已手动添加 " .. ns.ColorName(entry) .. " 到仇人名单。")
+	else
+		ns.Print(ns.ColorName(entry) .. " 已经在仇人名单里了。")
+	end
+	if openList then self:OpenList() end
+	return entry, added
+end
+
+function UI:AddManualByName(name)
+	local targetInfo = nil
+	local ok, isPlayer = ns.try(UnitIsPlayer, "target")
+	if ok and not ns.isSecret(isPlayer) and isPlayer and ns.Radar then
+		targetInfo = ns.Radar:ReadUnitInfo("target")
+	end
+	return self:AddManualName(name, targetInfo, true)
+end
+
+function UI:SubmitManualDialog()
+	if not manualEditBox or not manualDialog then return end
+	local text = ns.CleanText(manualEditBox:GetText(), 48)
+	if not text then
+		ns.Print("请输入玩家名字，例如：名 姓。")
+		manualEditBox:SetFocus()
+		return
+	end
+	local entry = self:AddManualName(text, manualTargetInfo, false)
+	if entry then manualDialog:Hide() end
+end
+
+-- ===========================================================================
 -- 小地图按钮
 -- 吸附在小地图外圈；左键打开/关闭仇人名单，左右键拖动都沿小地图边缘跟随鼠标。
 -- ===========================================================================
@@ -765,6 +949,7 @@ function UI:Init()
 	initialized = true
 	createMainFrame()
 	createPromptFrame()
+	createManualDialog()
 	createMinimapButton()
 end
 
