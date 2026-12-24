@@ -657,10 +657,10 @@ local function createManualDialog()
 	manualEditBox:SetPoint("TOPLEFT", 24, -76)
 	manualEditBox:SetAutoFocus(false)
 	manualEditBox:SetMaxLetters(48)
-	manualEditBox:SetScript("OnEnter", function()
+	manualEditBox:SetScript("OnEnterPressed", function()
 		UI:SubmitManualDialog()
 	end)
-	manualEditBox:SetScript("OnEscape", function()
+	manualEditBox:SetScript("OnEscapePressed", function()
 		manualDialog:Hide()
 	end)
 
@@ -713,6 +713,8 @@ end
 function UI:ShowManualDialog()
 	self:Init()
 	if not manualDialog then return end
+	if manualEditBox then manualEditBox:SetText("") end
+	manualTargetInfo = nil
 	manualDialog:Show()
 	manualDialog:Raise()
 end
@@ -949,8 +951,8 @@ function UI:Init()
 	initialized = true
 	createMainFrame()
 	createPromptFrame()
-	createManualDialog()
 	createMinimapButton()
+	createManualDialog()
 end
 
 -- ===========================================================================

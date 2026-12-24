@@ -4,7 +4,7 @@
 
 ## 下载
 
-前往 [Releases](https://github.com/Lenny1998/VendettaForever/releases/latest) 下载 `VendettaForever-1.6.0.zip`，或直接复制仓库中的 `VendettaForever/` 文件夹。
+前往 [Releases](https://github.com/Lenny1998/VendettaForever/releases/latest) 下载 `VendettaForever-1.6.1.zip`，或直接复制仓库中的 `VendettaForever/` 文件夹。
 
 ## 安装
 
@@ -36,7 +36,7 @@
 
 ## 发版流程（GitHub Release 自动，CurseForge 手动确认）
 
-推送形如 `v1.6.0` 的 tag 后，[`.github/workflows/release.yml`](.github/workflows/release.yml) 会自动执行：
+推送形如 `v1.6.1` 的 tag 后，[`.github/workflows/release.yml`](.github/workflows/release.yml) 会自动执行：
 
 1. 运行 Lua 离线测试、Python 发布脚本测试和 `forever-lint` 静态检查；
 2. 校验 tag、TOC `## Version`、`Core.lua` 的 `ns.VERSION` 三者一致；
@@ -77,15 +77,15 @@
 ### 本地干跑与手动上传
 
 ```bash
-python scripts/package_addon.py --version 1.6.0 --out-dir dist
-python scripts/extract_changelog.py --version 1.6.0 --out dist/release-notes.md
+python scripts/package_addon.py --version 1.6.1 --out-dir dist
+python scripts/extract_changelog.py --version 1.6.1 --out dist/release-notes.md
 
 # 只校验，不上传（没有 token 也可以）
-python scripts/curseforge_upload.py --zip dist/VendettaForever-1.6.0.zip --version 1.6.0 --changelog-file dist/release-notes.md --dry-run
+python scripts/curseforge_upload.py --zip dist/VendettaForever-1.6.1.zip --version 1.6.1 --changelog-file dist/release-notes.md --dry-run
 
 # 设置 token 后手动上传
 # PowerShell: $env:CF_API_TOKEN = "你的 token"
-python scripts/curseforge_upload.py --zip dist/VendettaForever-1.6.0.zip --version 1.6.0 --changelog-file dist/release-notes.md
+python scripts/curseforge_upload.py --zip dist/VendettaForever-1.6.1.zip --version 1.6.1 --changelog-file dist/release-notes.md
 ```
 
 ## 开发与测试

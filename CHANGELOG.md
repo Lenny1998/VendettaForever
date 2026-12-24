@@ -3,6 +3,11 @@
 All notable changes to this addon are documented here. Each release section is
 used as the GitHub Release notes and as the CurseForge file changelog.
 
+## [1.6.1] - 2026-12-24
+
+- Fixed a manual-entry dialog error that could prevent the minimap skull button from loading. The dialog now starts empty every time and handles Enter/Escape correctly.
+- 修复手动录入弹窗的错误（可能导致小地图骷髅按钮不显示）；弹窗现在每次打开都是空白，并修正回车和 Esc 的按键处理。
+
 ## [1.6.0] - 2026-12-24
 
 - Added manual entry: the list window now has a “Manual Add” button, and `/vf add <name>` works as a shortcut. Manual entries keep their source and never fake a kill time or kill count.

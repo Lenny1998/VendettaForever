@@ -329,6 +329,9 @@ ok(findChildByText(VendettaForeverFrame, "手动添加", "FontString") ~= nil, "
 
 manualButton:Click()
 editBox = findChildByKind(VendettaForeverManualDialog, "EditBox")
+ok(editBox:GetText() == "", "manual dialog starts empty on reopen")
+ok(editBox.scripts.OnEnterPressed ~= nil, "manual dialog handles Enter")
+ok(editBox.scripts.OnEscapePressed ~= nil, "manual dialog handles Escape")
 editBox:SetText("手动 玩家")
 findButton(VendettaForeverManualDialog, "添加"):Click()
 ok(ns.List:Count() == 1, "manual entry is not duplicated")
