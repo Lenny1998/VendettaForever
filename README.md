@@ -34,15 +34,20 @@
 
 完整说明、记录规则、排错和限制见 [`VendettaForever/README.md`](VendettaForever/README.md)。
 
-## 自动发版（GitHub Release + CurseForge）
+## 发版流程（GitHub Release 自动，CurseForge 手动确认）
 
 推送形如 `v1.6.0` 的 tag 后，[`.github/workflows/release.yml`](.github/workflows/release.yml) 会自动执行：
 
 1. 运行 Lua 离线测试、Python 发布脚本测试和 `forever-lint` 静态检查；
 2. 校验 tag、TOC `## Version`、`Core.lua` 的 `ns.VERSION` 三者一致；
 3. 打包 `dist/VendettaForever-<version>.zip`，并从 `CHANGELOG.md` 提取对应版本的发布说明；
-4. 创建 GitHub Release 并上传 zip；
-5. 通过 CurseForge 官方 Upload API 把同一个 zip 上传到 CurseForge 项目 **Grudge-WoWForever**（项目 ID `1891349`，写在插件 TOC 的 `## X-Curse-Project-ID` 中）。
+4. 创建 GitHub Release 并上传 zip。
+
+**不会自动上传 CurseForge。** 等你实际进游戏测试确认没问题后，再到 GitHub Actions 手动运行 [`Publish to CurseForge`](.github/workflows/publish-curseforge.yml)：
+
+- 输入要发布的 tag（例如 `v1.6.0`）；
+- 在 `confirm` 输入框里键入 `PUBLISH`；
+- 工作流会下载该 GitHub Release 里已经测试过的同一个 zip，再通过 CurseForge 官方 Upload API 上传到项目 **Grudge-WoWForever**（项目 ID `1891349`，写在插件 TOC 的 `## X-Curse-Project-ID` 中）。
 
 ### 首次配置（只需一次）
 
@@ -62,9 +67,10 @@
    git push origin v1.7.0
    ```
 
-4. 在 GitHub 的 **Actions → Release** 中查看结果。成功后 GitHub Release 与 CurseForge 项目的 Files 页都会出现新版本。
+4. 在 GitHub 的 **Actions → Build GitHub Release** 中确认测试、打包和 GitHub Release 成功。
+5. 进游戏测试新版本。确认没问题后，到 **Actions → Publish to CurseForge → Run workflow**，填入同一个 tag，并输入 `PUBLISH` 完成 CurseForge 上传。
 
-> 如果 `Upload zip to CurseForge` 步骤失败：先检查 Secret 是否配置正确，再到 Actions 里执行 **Re-run failed jobs**（只会重跑 CurseForge 上传）。重跑前先查看 CurseForge 项目的 Files 页，避免“响应丢失但文件其实已上传”时产生重复文件。
+> 如果 `Publish to CurseForge` 失败：先检查 Secret 是否配置正确，再重跑这个手动工作流。重跑前先查看 CurseForge 项目的 Files 页，避免“响应丢失但文件其实已上传”时产生重复文件。
 >
 > CurseForge 的 API 只负责上传文件和对应 changelog；项目简介、详情页正文、截图仍需在网页后台维护。
 

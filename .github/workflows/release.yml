@@ -1,4 +1,4 @@
-name: Release
+name: Build GitHub Release
 
 on:
   push:
@@ -17,8 +17,6 @@ jobs:
     name: Build and publish GitHub Release
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    outputs:
-      version: ${{ steps.meta.outputs.version }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -81,42 +79,3 @@ jobs:
             dist/release-notes.md
           if-no-files-found: error
           retention-days: 14
-
-  upload_curseforge:
-    name: Upload zip to CurseForge
-    needs: build_release
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-      CF_GAME_VERSION_NAMES: ${{ vars.CF_GAME_VERSION_NAMES }}
-      VERSION: ${{ needs.build_release.outputs.version }}
-    steps:
-      - name: Check CurseForge token
-        shell: bash
-        run: |
-          if [ -z "${CF_API_TOKEN:-}" ]; then
-            echo "::error::Missing repository secret CF_API_TOKEN. Add it under Settings > Secrets and variables > Actions > New repository secret."
-            exit 1
-          fi
-
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Download release files
-        uses: actions/download-artifact@v4
-        with:
-          name: release-${{ needs.build_release.outputs.version }}
-          path: dist
-
-      - name: Upload release zip to CurseForge
-        run: |
-          python scripts/curseforge_upload.py \
-            --zip "dist/VendettaForever-${VERSION}.zip" \
-            --version "${VERSION}" \
-            --changelog-file dist/release-notes.md
